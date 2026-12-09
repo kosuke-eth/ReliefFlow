@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { AccountSetAsfFlags, type Client, type Wallet } from "xrpl";
 import { HOUSEHOLDS } from "../src/domain/households";
@@ -8,7 +8,8 @@ import { CREDENTIAL_TYPE } from "../src/ledger/credentials";
 import { closeClient, getClient, submit } from "../src/ledger/client";
 
 const DONOR_FUNDING = "5000";
-const ENV_FILE = path.join(process.cwd(), ".env.local");
+const ENV_FILE = path.resolve(process.cwd(), process.env.RELIEFFLOW_ENV_FILE ?? ".env.local");
+const ENV_NAME = path.relative(process.cwd(), ENV_FILE);
 
 async function fund(client: Client, label: string): Promise<Wallet> {
   for (let attempt = 1; attempt <= 5; attempt += 1) {
@@ -33,12 +34,12 @@ async function must(client: Client, wallet: Wallet, label: string, tx: Parameter
 
 async function main(): Promise<void> {
   if (existsSync(ENV_FILE) && !process.argv.includes("--force")) {
-    console.log(".env.local already exists. Run `npm run setup -- --force` to replace every wallet.");
+    console.log(`${ENV_NAME} already exists. Run \`npm run setup -- --force\` to replace every wallet.`);
     return;
   }
   const client = await getClient();
   try {
-    console.log("Funding Testnet wallets from the faucet. Seeds go to .env.local and are not printed.");
+    console.log(`Funding Testnet wallets from the faucet. Seeds go to ${ENV_NAME} and are not printed.`);
     const issuer = await fund(client, "issuer");
     const government = await fund(client, "government");
     const oracle = await fund(client, "oracle");
@@ -105,7 +106,8 @@ async function main(): Promise<void> {
       ...HOUSEHOLDS.map((household) => `${household.seedEnv}=${households.get(household.id)?.seed}`),
       "",
     ];
-    await writeFile(ENV_FILE, lines.join("\n"), "utf8");
+    await mkdir(path.dirname(ENV_FILE), { recursive: true });
+    await writeFile(ENV_FILE, lines.join("\n"), { encoding: "utf8", mode: 0o600 });
     console.log(`Done. Each donor holds ${DONOR_FUNDING} RFT. Households accept escrow deliveries only from themselves or a holder of the government flood credential.`);
     console.log("Restart `npm run dev` if it is running, so it reads the new .env.local.");
   } finally {

@@ -9,8 +9,9 @@ export function loadEnv(): void {
     return;
   }
   loaded = true;
-  for (const name of [".env.local", ".env"]) {
-    const file = path.join(process.cwd(), name);
+  const files = [process.env.RELIEFFLOW_ENV_FILE, ".env.local", ".env"].filter((name): name is string => Boolean(name));
+  for (const name of files) {
+    const file = path.resolve(process.cwd(), name);
     if (!existsSync(file)) {
       continue;
     }

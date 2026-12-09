@@ -1,0 +1,16 @@
+services:
+  reliefflow:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      RELIEF_ASSET: ${RELIEF_ASSET:-rft}
+    env_file:
+      - path: .env.local
+        required: false
+    volumes:
+      - reliefflow-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  reliefflow-data:
