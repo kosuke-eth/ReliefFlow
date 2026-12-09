@@ -40,7 +40,7 @@ function Elapsed() {
 }
 
 function ToastBar() {
-  const { toast, dismiss, lang } = useRelief();
+  const { toast, dismiss, lang, state } = useRelief();
   useEffect(() => {
     if (!toast) {
       return;
@@ -59,7 +59,7 @@ function ToastBar() {
           toast.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"
         }`}
       >
-        <span className="font-medium">{noticeText(lang, toast.code, toast.params)}</span>
+        <span className="font-medium">{noticeText(lang, toast.code, { code: state.asset.code, ...toast.params })}</span>
         <button type="button" onClick={dismiss} className="shrink-0 text-xs underline opacity-70 hover:opacity-100">
           {t(lang, "dismiss")}
         </button>

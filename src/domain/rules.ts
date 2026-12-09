@@ -18,7 +18,6 @@ export interface Programme {
 /**
  * Demo timings stand in for real ones: the prefectural delay of 3 minutes stands for days,
  * and the NGO window of 2 minutes is short so a judge can watch unclaimed money return.
- * The NGO is listed last so its escrows are created last and its countdown is the freshest.
  */
 export const PROGRAMMES: readonly Programme[] = [
   {

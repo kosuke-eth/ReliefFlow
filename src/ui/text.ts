@@ -297,8 +297,8 @@ const NOTICES: Record<string, Pair> = {
     ja: (p) => `スコア ${p.score} と ${p.keys}つのプログラムの鍵を台帳に公開しました。`,
   },
   "claim.paid": {
-    en: (p) => `${p.household} received ${p.amount}. The escrow is finished on the ledger.`,
-    ja: (p) => `${p.household} が ${p.amount} を受け取りました。エスクローは台帳上で完了しました。`,
+    en: (p) => `${p.household} received ${p.amount} ${p.code}. The escrow is finished on the ledger.`,
+    ja: (p) => `${p.household} が ${p.amount} ${p.code} を受け取りました。エスクローは台帳上で完了しました。`,
   },
   "claim.duplicate": {
     en: "Refused: this grant was already paid. The escrow no longer exists on the ledger, so it cannot pay twice.",

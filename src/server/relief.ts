@@ -389,17 +389,22 @@ export async function getState(options: { fresh?: boolean } = {}): Promise<AppSt
   });
 }
 
-async function issueCredential(household: Household): Promise<"issued" | "already"> {
+interface PendingCredential {
+  household: Household;
+  createHash: string | null;
+}
+
+/** Government side. Every create comes from one account, so these run one at a time. */
+async function createCredential(household: Household): Promise<PendingCredential | "already"> {
   const existing = credentials().get(household.id);
   const client = await getClient();
   const government = walletFromEnv("XRPL_GOVERNMENT_SEED");
   const subject = walletFromEnv(household.seedEnv);
-  let onLedger = await readCredential(client, subject.address, government.address);
+  const onLedger = await readCredential(client, subject.address, government.address);
   if (existing && onLedger?.accepted) {
     return "already";
   }
   let createHash: string | null = existing?.create_hash ?? null;
-  let acceptHash: string | null = existing?.accept_hash ?? null;
   if (!onLedger) {
     const created = await submit(client, government, {
       TransactionType: "CredentialCreate",
@@ -413,7 +418,17 @@ async function issueCredential(household: Household): Promise<"issued" | "alread
     }
     createHash = created.hash;
   }
-  onLedger = await readCredential(client, subject.address, government.address);
+  return { household, createHash };
+}
+
+/** Household side. Each household signs its own accept, so these can run together. */
+async function acceptCredential({ household, createHash }: PendingCredential): Promise<void> {
+  const existing = credentials().get(household.id);
+  const client = await getClient();
+  const government = walletFromEnv("XRPL_GOVERNMENT_SEED");
+  const subject = walletFromEnv(household.seedEnv);
+  let acceptHash: string | null = existing?.accept_hash ?? null;
+  let onLedger = await readCredential(client, subject.address, government.address);
   if (onLedger && !onLedger.accepted) {
     const accepted = await submit(client, subject, {
       TransactionType: "CredentialAccept",
@@ -437,6 +452,14 @@ async function issueCredential(household: Household): Promise<"issued" | "alread
     )
     .run(household.id, subject.address, onLedger.index, createHash, acceptHash, nowIso());
   audit("credential-issued", { household: household.id, credential: onLedger.index }, acceptHash ?? createHash);
+}
+
+async function issueCredential(household: Household): Promise<"issued" | "already"> {
+  const pending = await createCredential(household);
+  if (pending === "already") {
+    return "already";
+  }
+  await acceptCredential(pending);
   return "issued";
 }
 
@@ -463,18 +486,21 @@ export function verifyHousehold(householdId: string, digitalId: string): Promise
 export function verifyAll(): Promise<Notice> {
   return serial(async () => {
     requireConfigured();
-    let issued = 0;
+    const pending: PendingCredential[] = [];
     for (const household of HOUSEHOLDS) {
       const check = checkIdentity(household.id, household.digitalId);
       if (!check.ok) {
         audit("credential-refused", { household: household.id, reason: check.reason, presented: household.digitalId, other: null });
         continue;
       }
-      if ((await issueCredential(household)) === "issued") {
-        issued += 1;
+      const created = await createCredential(household);
+      if (created !== "already") {
+        pending.push(created);
       }
     }
-    return { code: "identity.batch", params: { issued } };
+    await Promise.all(pending.map((entry) => acceptCredential(entry)));
+    await loadChain();
+    return { code: "identity.batch", params: { issued: pending.length } };
   });
 }
 
@@ -576,9 +602,7 @@ export function lockGrants(): Promise<Notice> {
     if ((issuer.result.account_data.Flags & 0x40000000) === 0) {
       throw new ReliefError("lock.issuerBlocked", { asset: current.code }, 503);
     }
-    const [municipal, prefectural, ngo] = PROGRAMMES;
-    const counts = await Promise.all([lockProgramme(municipal, verified), lockProgramme(prefectural, verified)]);
-    counts.push(await lockProgramme(ngo, verified));
+    const counts = await Promise.all(PROGRAMMES.map((programme) => lockProgramme(programme, verified)));
     const created = counts.reduce((sum, count) => sum + count, 0);
     const released = await releaseKeys(null);
     await loadChain();
