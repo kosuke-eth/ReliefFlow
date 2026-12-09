@@ -48,14 +48,14 @@ export function memos(entries: Array<[string, string]>): NonNullable<Submittable
 async function connect(): Promise<Client> {
   const url = env("XRPL_TESTNET_WSS") ?? TESTNET_WSS;
   if (!url.includes("rippletest.net")) {
-    throw new ReliefError(`Refusing a websocket that is not XRPL Testnet: ${url}`, 500);
+    throw new ReliefError("ledger.notTestnet", { url }, 500);
   }
   const client = new Client(url);
   await client.connect();
   const info = await client.request({ command: "server_info" });
   if (info.result.info.network_id !== TESTNET_NETWORK_ID) {
     await client.disconnect();
-    throw new ReliefError(`Refusing network_id ${String(info.result.info.network_id)}. Expected Testnet.`, 500);
+    throw new ReliefError("ledger.notTestnet", { url: `network_id ${String(info.result.info.network_id)}` }, 500);
   }
   return client;
 }
@@ -88,7 +88,7 @@ export async function ledgerTime(client: Client): Promise<number> {
   const response = await client.request({ command: "ledger", ledger_index: "validated" });
   const closeTime = response.result.ledger.close_time;
   if (typeof closeTime !== "number") {
-    throw new ReliefError("The validated ledger did not include a close time.", 502);
+    throw new ReliefError("ledger.noCloseTime", {}, 502);
   }
   return closeTime;
 }

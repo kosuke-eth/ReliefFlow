@@ -39,7 +39,7 @@ export function env(name: string): string | undefined {
 export function requireEnv(name: string): string {
   const value = env(name);
   if (!value) {
-    throw new ReliefError(`${name} is not set. Run npm run setup.`, 503);
+    throw new ReliefError("config.missing", { name }, 503);
   }
   return value;
 }
