@@ -11,6 +11,7 @@ ReliefFlow is a hackathon drill on XRPL Testnet. It shows that the eligibility c
 | Escrows | Token escrows (`TokenEscrow` amendment) with `Condition`, `FinishAfter`, `CancelAfter` | Real transactions |
 | Oracle publication | `AccountSet` with the score and the fulfillments in memos | Real transactions |
 | Settlement asset | RFT, a self-issued token with trust-line locking enabled | Test token, labeled in the UI |
+| Shelter Pay | Holder-to-holder RFT Payment after a credential check; QR like SuzuPay | Real Testnet payment; no PIN / MFA (hackathon) |
 | Government and digital ID | One account and a fixed table of mock IDs | Simulated |
 | Households | Six synthetic people and addresses | Simulated |
 | Damage inputs | Flooded area, river gauge, and report count are fixed drill values | Simulated |

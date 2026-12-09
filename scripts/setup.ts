@@ -1,36 +1,14 @@
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { AccountSetAsfFlags, type Client, type Wallet } from "xrpl";
+import { AccountSetAsfFlags, type Wallet } from "xrpl";
 import { HOUSEHOLDS } from "../src/domain/households";
 import { PROGRAMMES } from "../src/domain/rules";
 import { CREDENTIAL_TYPE } from "../src/ledger/credentials";
-import { closeClient, getClient, submit } from "../src/ledger/client";
+import { closeClient, getClient } from "../src/ledger/client";
+import { createShopWallets, ENV_FILE, ENV_NAME, fund, must } from "./wallets";
 
 const DONOR_FUNDING = "5000";
-const ENV_FILE = path.resolve(process.cwd(), process.env.RELIEFFLOW_ENV_FILE ?? ".env.local");
-const ENV_NAME = path.relative(process.cwd(), ENV_FILE);
-
-async function fund(client: Client, label: string): Promise<Wallet> {
-  for (let attempt = 1; attempt <= 5; attempt += 1) {
-    try {
-      const funded = await client.fundWallet();
-      console.log(`${label.padEnd(11)} ${funded.wallet.address}`);
-      return funded.wallet;
-    } catch (error) {
-      console.log(`Faucet attempt ${attempt} for ${label} failed: ${error instanceof Error ? error.message : error}`);
-      await new Promise((resolve) => setTimeout(resolve, 3_000 * attempt));
-    }
-  }
-  throw new Error(`The Testnet faucet did not fund ${label}.`);
-}
-
-async function must(client: Client, wallet: Wallet, label: string, tx: Parameters<typeof submit>[2]): Promise<void> {
-  const result = await submit(client, wallet, tx);
-  if (result.engine !== "tesSUCCESS") {
-    throw new Error(`${label} failed: ${result.engine}`);
-  }
-}
 
 async function main(): Promise<void> {
   if (existsSync(ENV_FILE) && !process.argv.includes("--force")) {
@@ -57,6 +35,11 @@ async function main(): Promise<void> {
       TransactionType: "AccountSet",
       Account: issuer.address,
       SetFlag: AccountSetAsfFlags.asfAllowTrustLineLocking,
+    });
+    await must(client, issuer, "issuer default ripple", {
+      TransactionType: "AccountSet",
+      Account: issuer.address,
+      SetFlag: AccountSetAsfFlags.asfDefaultRipple,
     });
 
     const holders = [...donors.values(), ...households.values()];
@@ -94,6 +77,8 @@ async function main(): Promise<void> {
       }),
     );
 
+    const shopLines = await createShopWallets(client, "RFT", issuer.address);
+
     const lines = [
       "# XRPL Testnet only. Written by npm run setup. Never commit this file.",
       `XRPL_TESTNET_WSS=${process.env.XRPL_TESTNET_WSS ?? "wss://s.altnet.rippletest.net:51233"}`,
@@ -104,6 +89,7 @@ async function main(): Promise<void> {
       `XRPL_KEEPER_SEED=${keeper.seed}`,
       ...PROGRAMMES.map((programme) => `${programme.seedEnv}=${donors.get(programme.id)?.seed}`),
       ...HOUSEHOLDS.map((household) => `${household.seedEnv}=${households.get(household.id)?.seed}`),
+      ...shopLines,
       "",
     ];
     await mkdir(path.dirname(ENV_FILE), { recursive: true });

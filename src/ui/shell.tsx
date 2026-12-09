@@ -14,6 +14,7 @@ const NAV: Array<{ href: string; key: TextKey }> = [
   { href: "/households", key: "navHouseholds" },
   { href: "/desk", key: "navDesk" },
   { href: "/donors", key: "navDonors" },
+  { href: "/shelter", key: "navShelter" },
 ];
 
 function Elapsed() {

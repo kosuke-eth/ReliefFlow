@@ -2,6 +2,7 @@ import type { DamageFactor, DamageInput } from "./damage";
 import type { Severity, ZoneId } from "./households";
 import type { RainfallSource } from "./rainfall";
 import type { ProgrammeId, Reason } from "./rules";
+import type { ShopId, ShopItem } from "./shops";
 
 export type EscrowStatus = "waiting-key" | "opens-later" | "claimable" | "paid" | "expired" | "returned" | "failed";
 
@@ -85,6 +86,28 @@ export interface AuditView {
   hash: string | null;
 }
 
+export interface ShopView {
+  id: ShopId;
+  name: { en: string; ja: string };
+  place: { en: string; ja: string };
+  qr: string;
+  items: ShopItem[];
+  wallet: string | null;
+  balance: string | null;
+}
+
+export interface PaymentView {
+  id: number;
+  householdId: string;
+  shopId: ShopId;
+  amount: number;
+  hash: string | null;
+  status: "paid" | "failed";
+  error: string | null;
+  payerAfter: string | null;
+  createdAt: string;
+}
+
 export interface AppState {
   configured: boolean;
   asset: { kind: "rft" | "rlusd"; code: string; label: string; issuer: string | null };
@@ -95,6 +118,9 @@ export interface AppState {
   households: HouseholdView[];
   programmes: ProgrammeView[];
   escrows: EscrowView[];
+  shelterReady: boolean;
+  shops: ShopView[];
+  payments: PaymentView[];
   assessment: AssessmentView | null;
   rainfallSource: RainfallSource;
   audit: AuditView[];

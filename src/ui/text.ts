@@ -1,3 +1,4 @@
+import { shopById } from "../domain/shops";
 import type { AuditView, EscrowStatus } from "../domain/state";
 import { clock, type Lang } from "./format";
 
@@ -229,6 +230,70 @@ const UI = {
     en: (p) => `Donor balance ${p.before} → ${p.after}`,
     ja: (p) => `寄付者の残高 ${p.before} → ${p.after}`,
   },
+
+  navShelter: { en: "Shelter Pay", ja: "避難所決済" },
+  layerShelter: { en: "5 · Spend at the shelter", ja: "5 · 避難所で使う" },
+  layerShelterBody: {
+    en: (p) => `${p.count} payments, ${p.total} spent at shelter shops.`,
+    ja: (p) => `避難所の店舗で ${p.count}件、計 ${p.total} を利用。`,
+  },
+  shelterTitle: { en: "Shelter Pay", ja: "避難所決済" },
+  shelterIntro: {
+    en: "Evacuees spend the relief they claimed at stalls inside the shelter. Scan the shop's QR code, enter the amount, and pay. Each payment is a real token Payment on XRPL Testnet from the household's wallet to the shop's wallet. Only households holding the government credential can pay.",
+    ja: "避難者は受け取った支援金を避難所内の店舗で使えます。店舗のQRコードを読み取り、金額を入力して支払います。支払いはすべて、世帯のウォレットから店舗のウォレットへのXRPLテストネット上の実際のトークン送金です。政府の資格情報を持つ世帯だけが支払えます。",
+  },
+  shelterNotReady: {
+    en: "Shop wallets are not set up. Run npm run setup:shelter, then restart.",
+    ja: "店舗のウォレットが未設定です。npm run setup:shelter を実行してから再起動してください。",
+  },
+  phoneTitle: { en: "Evacuee's phone", ja: "避難者のスマートフォン" },
+  payAs: { en: "Paying as", ja: "支払う世帯" },
+  phoneNoCredential: {
+    en: "This household has no credential yet, so it cannot pay. Verify its ID first.",
+    ja: "この世帯はまだ資格情報を持っていないため支払えません。先にIDを確認してください。",
+  },
+  phoneVerifyLink: { en: "Open household", ja: "世帯を開く" },
+  scanTitle: { en: "Scan the shop's QR code", ja: "店舗のQRコードを読み取る" },
+  scanCamera: { en: "Use camera", ja: "カメラで読み取る" },
+  scanStop: { en: "Stop camera", ja: "カメラを止める" },
+  scanUpload: { en: "Upload QR image", ja: "QR画像をアップロード" },
+  scanManual: { en: "Or enter the shop code", ja: "または店舗コードを入力" },
+  scanUse: { en: "Use code", ja: "このコードを使う" },
+  scanDemoHint: {
+    en: "In this demo you can also tap a QR code on a shop terminal.",
+    ja: "このデモでは、店舗端末のQRコードをタップしても読み取れます。",
+  },
+  scanLooking: { en: "Point the camera at the shop's QR code…", ja: "店舗のQRコードにカメラを向けてください…" },
+  scanNotShop: {
+    en: "This QR code is not a ReliefFlow shelter shop.",
+    ja: "このQRコードは ReliefFlow の避難所店舗ではありません。",
+  },
+  scanNoCode: { en: "No QR code found in this image.", ja: "この画像にQRコードが見つかりません。" },
+  scanNoCamera: {
+    en: "The camera is not available. Upload an image or enter the code instead.",
+    ja: "カメラを使用できません。画像のアップロードかコードの入力を使ってください。",
+  },
+  shopVerified: { en: "Shop verified", ja: "店舗を確認済み" },
+  changeShop: { en: "Change shop", ja: "店舗を変更" },
+  quickPick: { en: "Add items", ja: "商品を追加" },
+  clearAmount: { en: "Clear", ja: "クリア" },
+  amountLabel: { en: (p) => `Amount (${p.code})`, ja: (p) => `金額 (${p.code})` },
+  amountInvalid: {
+    en: (p) => `Enter an amount between 0.01 and ${p.max}.`,
+    ja: (p) => `0.01 から ${p.max} までの金額を入力してください。`,
+  },
+  amountTooHigh: { en: "More than this household's balance.", ja: "この世帯の残高を超えています。" },
+  balanceAfter: { en: (p) => `Balance after payment: ${p.amount}`, ja: (p) => `支払い後の残高: ${p.amount}` },
+  payButton: { en: (p) => `Pay ${p.amount} to ${p.shop}`, ja: (p) => `${p.shop} に ${p.amount} を支払う` },
+  payDone: { en: "Payment completed", ja: "支払いが完了しました" },
+  payTo: { en: (p) => `to ${p.shop}`, ja: (p) => `${p.shop} へ` },
+  payRemaining: { en: (p) => `Remaining balance: ${p.amount}`, ja: (p) => `残高: ${p.amount}` },
+  payAgain: { en: "Make another payment", ja: "続けて支払う" },
+  terminalsTitle: { en: "Shop terminals", ja: "店舗の端末" },
+  terminalReceived: { en: "Received", ja: "受け取り額" },
+  terminalEmpty: { en: "No payments yet.", ja: "まだ支払いはありません。" },
+  terminalTap: { en: "Tap to scan with the phone", ja: "タップしてスマホで読み取る" },
+  payShelterLink: { en: "Pay at the shelter", ja: "避難所で支払う" },
 } satisfies Record<string, Pair>;
 
 export type TextKey = keyof typeof UI;
@@ -352,12 +417,40 @@ const NOTICES: Record<string, Pair> = {
     ja: "接続を拒否: XRPLテストネットではありません。",
   },
   "ledger.noCloseTime": { en: "The ledger did not report a close time.", ja: "台帳がクローズ時刻を返しませんでした。" },
+  "payment.paid": {
+    en: (p) => `${p.household} paid ${p.amount} ${p.code} at ${p.shopName}.`,
+    ja: (p) => `${p.household} が ${p.shopName} で ${p.amount} ${p.code} を支払いました。`,
+  },
+  "payment.noCredential": {
+    en: (p) => `Refused: ${p.household} does not hold the credential, so it cannot pay at the shelter.`,
+    ja: (p) => `拒否: ${p.household} は資格情報を持っていないため、避難所で支払えません。`,
+  },
+  "payment.insufficient": {
+    en: (p) => `Refused: the balance is only ${p.balance} ${p.code}.`,
+    ja: (p) => `拒否: 残高は ${p.balance} ${p.code} しかありません。`,
+  },
+  "payment.badAmount": {
+    en: "Enter an amount between 0.01 and 500.",
+    ja: "0.01 から 500 までの金額を入力してください。",
+  },
+  "payment.unknownShop": { en: "Unknown shop.", ja: "不明な店舗です。" },
+  "payment.unknownHousehold": { en: "Unknown household.", ja: "不明な世帯です。" },
+  "payment.badKey": { en: "The payment request is missing its idempotency key.", ja: "支払いリクエストに冪等キーがありません。" },
+  "payment.keyReused": {
+    en: "This payment key was already used for a different payment.",
+    ja: "この支払いキーは別の支払いですでに使われています。",
+  },
+  "payment.failed": {
+    en: (p) => `The ledger rejected the payment: ${p.engine}`,
+    ja: (p) => `台帳が支払いを拒否しました: ${p.engine}`,
+  },
   raw: { en: (p) => String(p.text), ja: (p) => String(p.text) },
 };
 
 export function noticeText(lang: Lang, code: string, params: Params = {}): string {
   const pair = NOTICES[code];
-  return pair ? render(pair[lang], params) : code;
+  const shopName = params.shop ? shopById(String(params.shop))?.name[lang] : undefined;
+  return pair ? render(pair[lang], { shopName, ...params }) : code;
 }
 
 export function auditText(lang: Lang, entry: AuditView, programmeName: (id: string) => string, code: string): string {
@@ -399,6 +492,16 @@ export function auditText(lang: Lang, entry: AuditView, programmeName: (id: stri
       return ja
         ? `期限切れ: ${d.household} 分の ${d.amount} ${code} を ${p} に返金`
         : `Expired: ${d.amount} ${code} for ${d.household} returned to ${p}`;
+    case "shop-paid": {
+      const shop = shopById(String(d.shop))?.name[lang] ?? d.shop;
+      return ja
+        ? `${d.household} が ${shop} で ${d.amount} ${code} を支払い (残高 ${d.balance})`
+        : `${d.household} paid ${d.amount} ${code} at ${shop} (balance ${d.balance})`;
+    }
+    case "shop-refused": {
+      const shop = shopById(String(d.shop))?.name[lang] ?? d.shop;
+      return `${d.household} · ${shop}: ${noticeText(lang, String(d.reason), { ...d, code })}`;
+    }
     case "reset":
       return ja ? "新しい訓練を開始" : "New drill started";
     default:

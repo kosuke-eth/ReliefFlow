@@ -2,7 +2,8 @@ import { scoreDamage, type DamageInput } from "../domain/damage";
 import { checkIdentity, householdById, HOUSEHOLDS, isElderly, type Household } from "../domain/households";
 import { RAINFALL_SOURCE } from "../domain/rainfall";
 import { allocate, keyShouldOpen, programmeById, PROGRAMMES, type Programme, type ProgrammeId } from "../domain/rules";
-import type { AppState, AuditView, EscrowStatus, EscrowView, ProgrammeTotals } from "../domain/state";
+import { shopQrPayload, SHOPS } from "../domain/shops";
+import type { AppState, AuditView, EscrowStatus, EscrowView, PaymentView, ProgrammeTotals } from "../domain/state";
 import { asset, issuedAmount } from "../ledger/asset";
 import {
   accountIsGone,
@@ -58,7 +59,7 @@ interface KeyRow {
   released_at: string | null;
 }
 
-interface CredentialRow {
+export interface CredentialRow {
   household_id: string;
   subject: string;
   ledger_index: string;
@@ -97,7 +98,7 @@ const globals = globalThis as {
 };
 
 /** Ledger-writing actions run one at a time, so account sequences never collide. */
-function serial<T>(task: () => Promise<T>): Promise<T> {
+export function serial<T>(task: () => Promise<T>): Promise<T> {
   const run = (globals.reliefflowQueue ?? Promise.resolve()).then(task, task);
   globals.reliefflowQueue = run.catch(() => undefined);
   return run;
@@ -114,7 +115,12 @@ export function configured(): boolean {
   ].every((name) => Boolean(env(name)));
 }
 
-function requireConfigured(): void {
+/** Shop wallets come from npm run setup:shelter, so a deployment made before Shelter Pay can still run the drill. */
+export function shelterReady(): boolean {
+  return SHOPS.every((shop) => Boolean(env(shop.seedEnv)));
+}
+
+export function requireConfigured(): void {
   if (!configured()) {
     throw new ReliefError("config.missing", { name: ".env.local" }, 503);
   }
@@ -127,7 +133,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function credentials(): Map<string, CredentialRow> {
+export function credentials(): Map<string, CredentialRow> {
   const rows = db().prepare("SELECT * FROM credentials").all() as unknown as CredentialRow[];
   return new Map(rows.map((row) => [row.household_id, row]));
 }
@@ -148,7 +154,7 @@ function latestAssessment(): AssessmentRow | null {
   return row ?? null;
 }
 
-async function tokenBalance(address: string): Promise<string> {
+export async function tokenBalance(address: string): Promise<string> {
   const current = asset();
   if (!current.issuer) {
     return "0";
@@ -168,10 +174,11 @@ function trackedAccounts(): string[] {
   return [
     ...PROGRAMMES.map((programme) => addressFromEnv(programme.seedEnv)),
     ...HOUSEHOLDS.map((household) => addressFromEnv(household.seedEnv)),
+    ...SHOPS.map((shop) => addressFromEnv(shop.seedEnv)),
   ].filter((address): address is string => Boolean(address));
 }
 
-async function loadChain(): Promise<void> {
+export async function loadChain(): Promise<void> {
   if (!globals.reliefflowChainLoading) {
     globals.reliefflowChainLoading = (async () => {
       try {
@@ -339,6 +346,27 @@ export async function getState(options: { fresh?: boolean } = {}): Promise<AppSt
     };
   });
 
+  const shops = SHOPS.map((shop) => {
+    const wallet = addressFromEnv(shop.seedEnv);
+    return {
+      id: shop.id,
+      name: shop.name,
+      place: shop.place,
+      qr: shopQrPayload(shop.id),
+      items: shop.items,
+      wallet,
+      balance: balance(wallet),
+    };
+  });
+
+  const payments = db()
+    .prepare(
+      `SELECT id, household_id AS householdId, shop_id AS shopId, amount, hash, status, error, payer_after AS payerAfter,
+         created_at AS createdAt
+       FROM payments WHERE drill_id = ? ORDER BY id DESC LIMIT 40`,
+    )
+    .all(currentDrill()) as unknown as PaymentView[];
+
   const auditRows = db()
     .prepare("SELECT id, at, kind, data, hash FROM audit WHERE drill_id = ? ORDER BY id DESC LIMIT 80")
     .all(currentDrill()) as unknown as Array<Omit<AuditView, "data"> & { data: string }>;
@@ -361,6 +389,9 @@ export async function getState(options: { fresh?: boolean } = {}): Promise<AppSt
     households,
     programmes,
     escrows,
+    shelterReady: shelterReady(),
+    shops,
+    payments,
     assessment: assessment
       ? {
           score: assessment.score,

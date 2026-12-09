@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { EscrowView } from "../domain/state";
 import { amount, clock } from "./format";
 import { Card } from "./parts";
@@ -17,7 +18,9 @@ function Layers() {
   const keys = state.programmes.filter((programme) => programme.key.released).length;
   const paid = state.programmes.reduce((sum, programme) => sum + programme.totals.paid, 0);
   const returned = state.programmes.reduce((sum, programme) => sum + programme.totals.returned, 0);
-  const layers = [
+  const spent = state.payments.filter((payment) => payment.status === "paid");
+  const spentTotal = spent.reduce((sum, payment) => sum + payment.amount, 0);
+  const layers: Array<{ title: string; body: string; done: boolean; href?: string }> = [
     {
       title: t(lang, "layerEligibility"),
       body: t(lang, "layerEligibilityBody", {
@@ -38,21 +41,36 @@ function Layers() {
       body: t(lang, "layerClaimBody", { paid: amount(paid, code), returned: amount(returned, code) }),
       done: paid > 0,
     },
+    {
+      title: t(lang, "layerShelter"),
+      body: t(lang, "layerShelterBody", { count: spent.length, total: amount(spentTotal, code) }),
+      done: spent.length > 0,
+      href: "/shelter",
+    },
   ];
   return (
-    <div className="grid gap-4 md:grid-cols-4">
-      {layers.map((layer) => (
-        <div
-          key={layer.title}
-          className={`rounded-xl border p-4 ${layer.done ? "border-teal-200 bg-teal-50/60" : "border-slate-200 bg-white"}`}
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-slate-900">{layer.title}</h3>
-            <span className={`size-2.5 rounded-full ${layer.done ? "bg-teal-600" : "bg-slate-300"}`} />
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      {layers.map((layer) => {
+        const className = `block rounded-xl border p-4 ${layer.done ? "border-teal-200 bg-teal-50/60" : "border-slate-200 bg-white"}`;
+        const content = (
+          <>
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-slate-900">{layer.title}</h3>
+              <span className={`size-2.5 rounded-full ${layer.done ? "bg-teal-600" : "bg-slate-300"}`} />
+            </div>
+            <p className="mt-2 text-sm text-slate-700">{layer.body}</p>
+          </>
+        );
+        return layer.href ? (
+          <Link key={layer.title} href={layer.href} className={`${className} hover:border-teal-400`}>
+            {content}
+          </Link>
+        ) : (
+          <div key={layer.title} className={className}>
+            {content}
           </div>
-          <p className="mt-2 text-sm text-slate-700">{layer.body}</p>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

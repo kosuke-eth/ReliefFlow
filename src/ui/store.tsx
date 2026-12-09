@@ -11,6 +11,23 @@ export interface Toast {
   params: Record<string, string | number>;
 }
 
+export interface Message {
+  code: string;
+  params?: Record<string, string | number>;
+}
+
+export interface ActResult {
+  ok: boolean;
+  /** True when no answer came back, so the server may or may not have acted. */
+  unreachable: boolean;
+  message: Message | null;
+}
+
+export interface ActOptions {
+  headers?: Record<string, string>;
+  quietSuccess?: boolean;
+}
+
 interface Store {
   state: AppState;
   lang: Lang;
@@ -20,7 +37,7 @@ interface Store {
   busy: string | null;
   toast: Toast | null;
   dismiss: () => void;
-  act: (key: string, path: string, body?: unknown) => Promise<boolean>;
+  act: (key: string, path: string, body?: unknown, options?: ActOptions) => Promise<ActResult>;
 }
 
 const Context = createContext<Store | null>(null);
@@ -101,31 +118,32 @@ export function ReliefProvider(props: { initial: AppState; lang: Lang; presenter
   }, [fast, accept]);
 
   const act = useCallback(
-    async (key: string, path: string, body?: unknown) => {
+    async (key: string, path: string, body?: unknown, options: ActOptions = {}): Promise<ActResult> => {
       setBusy(key);
       try {
         const response = await fetch(path, {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...options.headers },
           body: JSON.stringify(body ?? {}),
         });
         const result = (await response.json()) as {
           ok: boolean;
-          notice?: { code: string; params?: Record<string, string | number> } | null;
-          error?: { code: string; params?: Record<string, string | number> };
+          notice?: Message | null;
+          error?: Message;
           state?: AppState | null;
         };
         if (result.state) {
           accept(result.state);
         }
-        const message = result.ok ? result.notice : result.error;
-        if (message) {
+        const message = (result.ok ? result.notice : result.error) ?? null;
+        if (message && !(result.ok && options.quietSuccess)) {
           setToast({ id: Date.now(), ok: result.ok, code: message.code, params: message.params ?? {} });
         }
-        return result.ok;
+        return { ok: result.ok, unreachable: false, message };
       } catch (error) {
-        setToast({ id: Date.now(), ok: false, code: "raw", params: { text: String(error) } });
-        return false;
+        const message = { code: "raw", params: { text: String(error) } };
+        setToast({ id: Date.now(), ok: false, ...message });
+        return { ok: false, unreachable: true, message };
       } finally {
         setBusy(null);
       }

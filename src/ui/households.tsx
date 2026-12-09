@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { HOUSEHOLDS } from "../domain/households";
 import type { EscrowView, HouseholdView } from "../domain/state";
@@ -134,6 +135,14 @@ function Detail(props: { household: HouseholdView }) {
             <span className="font-mono font-semibold tabular-nums">
               {household.balance !== null ? amount(household.balance, state.asset.code) : "—"}
             </span>
+            {household.credential && Number(household.balance) > 0 ? (
+              <Link
+                href={`/shelter?h=${household.id}`}
+                className="ml-3 text-sm font-medium text-teal-700 underline decoration-teal-300 underline-offset-2 hover:text-teal-900"
+              >
+                {t(lang, "payShelterLink")}
+              </Link>
+            ) : null}
           </div>
         </div>
       </Card>

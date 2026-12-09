@@ -61,6 +61,19 @@ CREATE TABLE IF NOT EXISTS escrows (
   donor_after TEXT,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  drill_id INTEGER NOT NULL,
+  household_id TEXT NOT NULL,
+  shop_id TEXT NOT NULL,
+  amount REAL NOT NULL,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  hash TEXT,
+  status TEXT NOT NULL,
+  error TEXT,
+  payer_after TEXT,
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   drill_id INTEGER NOT NULL,
@@ -111,6 +124,8 @@ export type AuditKind =
   | "claimed"
   | "claim-refused"
   | "returned"
+  | "shop-paid"
+  | "shop-refused"
   | "reset";
 
 export function audit(kind: AuditKind, data: Record<string, string | number | null>, hash: string | null = null): void {
