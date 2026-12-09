@@ -7,6 +7,24 @@ XRPL Hackathon at Blockchain Kaigi 2026 · Testnet only · synthetic data · set
 
 ![Overview](docs/overview.png)
 
+## Demo video
+
+**[Watch the demo video (`demo/reliefflow-demo.mp4`, 11 min, 22 MB)](demo/reliefflow-demo.mp4)**, a full drill recorded live on XRPL Testnet: a stolen ID refused, credentials issued, grants locked, a claim refused before the oracle key, the damage score published, grants paid, a second claim refused, the slow tranche held back, and the NGO's unclaimed grants expiring and returning to the donor on screen.
+
+## Submission checklist
+
+| Asked for | Where |
+| --- | --- |
+| Eligibility on the ledger: government credential, donors lock only against it, oracle releases the key at a damage threshold | [The four layers](#the-four-layers-all-on-the-ledger), `src/server/relief.ts`, `src/ledger/` |
+| 5–10 households with an out-of-zone case, elderly category, severity tiers, duplicate-claim rejection | [Rules](#rules), `src/domain/` (unit-tested with `npm test`) |
+| Fast small grant, slow large tranche | Municipal grant opens at once; prefectural tranche uses `FinishAfter` |
+| An external data source | Live Open-Meteo rainfall in the damage score |
+| Assumptions, threat model, what a real deployment needs | [NOTE.md](NOTE.md) |
+| One-command start | `docker compose up` ([Run it](#run-it)) |
+| 3–5 minute demo video in the repo, with a live expiry and return | [demo/reliefflow-demo.mp4](demo/reliefflow-demo.mp4) (runs 11 minutes) |
+| Expiry countdown with seconds, 2-second polling near deadlines, money-flow lanes, elapsed time since damage assessment, donor comparison table, presenter mode | Overview, Donors, `?present=1` |
+| Asset switchable by environment variable | `RELIEF_ASSET=rft` or `rlusd` ([Settlement asset](#settlement-asset)) |
+
 ## The four layers, all on the ledger
 
 1. **Eligibility.** A mock government account checks each household's mock digital ID and issues an XRPL **Credential** (`RELIEFFLOW_FLOOD_ZONE_A`). The household accepts it. One ID maps to one household; a household outside the flood zone gets no credential.
@@ -88,5 +106,7 @@ ReliefFlow は XRPL テストネット上の、条件付き・期限付きの災
 2. **ロック**: 寄付者は台帳上で資格情報を確認してから、その世帯へのトークンエスクローを作成します。
 3. **オラクル**: 被害オラクルが Open-Meteo の実際の降水量を含む4つの指標からスコアを算出し、台帳に公開します。しきい値を満たしたプログラムの鍵も同時に公開されます。
 4. **受け取りと返金**: 世帯は鍵と資格情報でエスクローを受け取ります。二重の受け取りはできません。期限が過ぎると、残った支援金は自動で寄付者に戻ります。
+
+デモ動画: [demo/reliefflow-demo.mp4](demo/reliefflow-demo.mp4)。前提条件・脅威モデル・本番運用に必要なことは [NOTE.md](NOTE.md) にまとめています。
 
 起動は `docker compose up` の1コマンドです (http://localhost:3000)。決済にはラベル付きのテスト用トークン RFT を使います。公式 RLUSD は発行者がトークンのロックを許可していないため、現時点ではエスクローできません。`RELIEF_ASSET=rlusd` で切り替えられます。
