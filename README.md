@@ -20,7 +20,7 @@ XRPL Hackathon at Blockchain Kaigi 2026 · テストネットのみ · 架空の
 4. **受け取りと返金** — 世帯は鍵と資格情報で受け取ります。二重受け取りはできません。期限後は自動で寄付者に戻ります。
 5. **避難所決済** — SuzuPay と同じ流れで、受け取った RFT を避難所の売店に支払います。実際の XRPL Payment です。
 
-![全体画面](docs/overview.png)
+![全体画面](docs/app-overview.png)
 
 ## 起動
 
