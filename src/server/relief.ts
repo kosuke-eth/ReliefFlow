@@ -83,6 +83,7 @@ interface AssessmentRow {
 interface ChainCache {
   ledgerNow: number;
   measuredAt: number;
+  offsets: number[];
   balances: Record<string, string>;
   error: string | null;
 }
@@ -178,9 +179,11 @@ async function loadChain(): Promise<void> {
         const now = await ledgerTime(client);
         const accounts = trackedAccounts();
         const values = await Promise.all(accounts.map((address) => tokenBalance(address)));
+        const offsets = [...(globals.reliefflowChain?.offsets ?? []), now - wallClockRippleTime()].slice(-12);
         globals.reliefflowChain = {
           ledgerNow: now,
           measuredAt: Date.now(),
+          offsets,
           balances: Object.fromEntries(accounts.map((address, index) => [address, values[index]])),
           error: null,
         };
@@ -188,6 +191,7 @@ async function loadChain(): Promise<void> {
         globals.reliefflowChain = {
           ledgerNow: globals.reliefflowChain?.ledgerNow ?? wallClockRippleTime(),
           measuredAt: globals.reliefflowChain?.measuredAt ?? Date.now(),
+          offsets: globals.reliefflowChain?.offsets ?? [],
           balances: globals.reliefflowChain?.balances ?? {},
           error: accountIsGone(error) ? "config.accountGone" : errorText(error),
         };
@@ -199,13 +203,13 @@ async function loadChain(): Promise<void> {
   return globals.reliefflowChainLoading;
 }
 
-/** Validated close time, extrapolated from the last read. Close times are coarse, so stay a few seconds behind. */
+/**
+ * Validated close times are rounded to about 10 seconds and lag the wall clock, so a single read jumps.
+ * The largest recent ledger-minus-wall-clock offset gives a steady clock for countdowns.
+ */
 function estimatedLedgerNow(): number {
-  const cache = globals.reliefflowChain;
-  if (!cache) {
-    return wallClockRippleTime() - 5;
-  }
-  return cache.ledgerNow + Math.floor((Date.now() - cache.measuredAt) / 1000);
+  const offsets = globals.reliefflowChain?.offsets ?? [];
+  return wallClockRippleTime() + (offsets.length ? Math.max(...offsets) : -5);
 }
 
 function escrowStatus(row: EscrowRow, key: KeyRow | undefined, now: number): EscrowStatus {
@@ -238,7 +242,7 @@ export async function getState(options: { fresh?: boolean } = {}): Promise<AppSt
   const ready = configured();
   if (ready) {
     const stale = !globals.reliefflowChain || Date.now() - globals.reliefflowChain.measuredAt > CHAIN_TTL_MS;
-    if (options.fresh) {
+    if (options.fresh || !globals.reliefflowChain) {
       await loadChain();
     } else if (stale) {
       void loadChain();
@@ -668,7 +672,7 @@ export function claim(escrowId: number): Promise<Notice> {
     }
     const client = await getClient();
     const refuse = (code: string, params: Params = {}): never => {
-      audit("claim-refused", { programme: row.programme_id, household: row.household_id, reason: code });
+      audit("claim-refused", { ...params, programme: row.programme_id, household: row.household_id, reason: code });
       throw new ReliefError(code, params);
     };
     if (row.status === "claimed" || row.status === "cancelled") {

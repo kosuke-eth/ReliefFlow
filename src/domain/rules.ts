@@ -17,7 +17,7 @@ export interface Programme {
 
 /**
  * Demo timings stand in for real ones: the prefectural delay of 3 minutes stands for days,
- * and the NGO window of 60 seconds is short so a judge can watch unclaimed money return.
+ * and the NGO window of 2 minutes is short so a judge can watch unclaimed money return.
  * The NGO is listed last so its escrows are created last and its countdown is the freshest.
  */
 export const PROGRAMMES: readonly Programme[] = [
@@ -48,14 +48,14 @@ export const PROGRAMMES: readonly Programme[] = [
   {
     id: "ngo",
     donor: { en: "International Relief NGO", ja: "国際支援NGO" },
-    name: { en: "One-minute vulnerable-household window", ja: "弱い立場の世帯への1分窓口" },
+    name: { en: "Two-minute window for vulnerable households", ja: "支援が必要な世帯への2分間の窓口" },
     seedEnv: "XRPL_NGO_SEED",
     minScore: 80,
     amounts: { minor: 100, major: 100, destroyed: 100 },
     elderlyTopUp: 0,
     onlyVulnerable: true,
     claimDelaySeconds: 0,
-    windowSeconds: 60,
+    windowSeconds: 120,
   },
 ];
 
