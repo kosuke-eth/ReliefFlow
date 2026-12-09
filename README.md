@@ -7,9 +7,13 @@ XRPL Hackathon at Blockchain Kaigi 2026 · テストネットのみ · 架空の
 
 ## デモ動画
 
-[![ReliefFlow デモ動画 (クリックで YouTube 再生)](docs/video.jpg)](https://youtu.be/0zsyKFw0YEc)
+[![ReliefFlow デモ動画](docs/video.jpg)](demo/reliefflow-demo.mp4)
 
-**▶ [YouTube で見る](https://youtu.be/0zsyKFw0YEc)** · リポジトリ内のファイル: [demo/reliefflow-demo.mp4](demo/reliefflow-demo.mp4)
+**▶ [リポジトリ内のデモ動画を見る (`demo/reliefflow-demo.mp4`)](demo/reliefflow-demo.mp4)** · 約6分 · 10 MB
+
+資格情報の発行、支援金のロック、オラクル公開、受け取り、二重請求の拒否、NGO期限切れの自動返金、避難所決済までを収録しています。
+
+YouTube 版: [youtu.be/0zsyKFw0YEc](https://youtu.be/0zsyKFw0YEc)（差し替え予定があればリンクを更新します）
 
 ## 5つの層 (すべて台帳上)
 
