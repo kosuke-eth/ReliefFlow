@@ -47,7 +47,7 @@ npm start            # or: npm run dev
 | 8 | Overview | NGO countdown reaches zero; the keeper's `EscrowCancel` returns unclaimed NGO grants within about 20 seconds. |
 | 9 | Donors | Allocated, released, still locked, expired, and returned per donor, with a total row. |
 
-`npm run demo:prepare` starts a clean drill. `npm run demo:cycle` runs every step above without a browser and prints the result. Add `?present=1` to any URL for presenter mode, which hides **Start over** and the early-claim button on the slow tranche (`?present=0` turns it off). Every page has English and 日本語.
+`npm run demo:prepare` starts a clean drill. `npm run demo:cycle` runs every step above without a browser and prints the result. `npm run demo:topup` sends donors more RFT after many rehearsals. Add `?present=1` to any URL for presenter mode, which hides **Start over** and the early-claim button on the slow tranche (`?present=0` turns it off). Every page has English and 日本語.
 
 ## Rules
 

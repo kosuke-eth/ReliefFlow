@@ -16,7 +16,8 @@
     "setup": "tsx scripts/setup.ts",
     "demo:prepare": "tsx scripts/prepare.ts",
     "demo:cycle": "tsx scripts/cycle.ts",
-    "demo:reset": "tsx scripts/reset.ts"
+    "demo:reset": "tsx scripts/reset.ts",
+    "demo:topup": "tsx scripts/topup.ts"
   },
   "dependencies": {
     "next": "^15.5.29",
