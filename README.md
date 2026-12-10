@@ -1,10 +1,71 @@
 # ReliefFlow
 
+**Programmable, time-bound disaster relief on XRPL Testnet.**
+
+Donors lock relief money on the ledger. Only households with a government credential can receive it. It opens only after a damage oracle publishes a score that meets the donor's threshold. Money left unclaimed when the window closes returns to the donor by itself. Claimed relief can then be spent at shelter shops.
+
+XRPL Hackathon at Blockchain Kaigi 2026 · Testnet only · synthetic data · labeled test token (RFT)
+
+[日本語は下へ](#reliefflow-日本語)
+
+## Demo video
+
+[![ReliefFlow demo video](https://img.youtube.com/vi/5BrOFG-lR8Y/maxresdefault.jpg)](https://youtu.be/5BrOFG-lR8Y)
+
+**▶ [Watch on YouTube](https://youtu.be/5BrOFG-lR8Y)**
+
+## How it works (all on the ledger)
+
+1. **Eligibility** — A mock government checks each digital ID and issues an XRPL Credential to households in the flood zone. One ID, one household. Outside the zone: refused.
+2. **Lock** — Each donor reads the credential on the ledger, then creates a conditional token escrow.
+3. **Oracle** — The damage score is published on the ledger with the keys for every programme whose threshold is met. Rainfall comes from live Open-Meteo data.
+4. **Claim and return** — The household claims with the key and its credential. A second claim cannot succeed. After the deadline, unclaimed money returns to the donor.
+5. **Shelter Pay** — Like SuzuPay: spend claimed RFT at shelter shops with a real XRPL Payment.
+
+![Overview](docs/app-overview.png)
+
+## Run
+
+```bash
+docker compose up
+```
+
+Open http://localhost:3000
+
+Without Docker:
+
+```bash
+npm install
+npm run setup
+npm run build
+npm start
+```
+
+Use `?present=1` for presenter mode. The UI is English and Japanese.
+
+## Rules
+
+Six households: five in flooded Zone A, one on the Zone B hillside. Age 65+ counts as elderly.
+
+| Donor | Score | Rule |
+| --- | --- | --- |
+| City A | ≥ 40 | Fast emergency grant by damage severity |
+| Prefectural Authority | ≥ 70 | Rebuilding tranche; opens 3 minutes after lock (stands in for days) |
+| International Relief NGO | ≥ 80 | Elderly or destroyed homes only; claim within 2 minutes |
+
+Settlement uses **RFT**, a labeled test token. Official Testnet RLUSD cannot be escrowed yet because its issuer has not enabled trust-line locking. Switch with `RELIEF_ASSET=rlusd` when that changes.
+
+Assumptions, threat model, and what a real deployment needs: [NOTE.md](NOTE.md)
+
+---
+
+## ReliefFlow (日本語)
+
 **XRPL テストネット上で動く、条件付き・期限付きの災害支援金。**
 
 寄付者は支援金を台帳にロックします。受け取れるのは政府の資格情報を持つ世帯だけ。被害オラクルのスコアがしきい値を超えたときだけ開き、期限までに受け取られなかったお金は自動で寄付者に戻ります。受け取った支援金は、避難所の売店でも使えます。
 
-XRPL Hackathon at Blockchain Kaigi 2026 · テストネットのみ · 架空のデータ · 決済はラベル付きテスト用トークン (RFT)
+XRPL Hackathon at Blockchain Kaigi 2026 · テストネットのみ · 架空のデータ · ラベル付きテスト用トークン (RFT)
 
 ## デモ動画
 
